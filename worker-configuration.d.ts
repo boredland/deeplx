@@ -15,6 +15,12 @@ interface Env {
   /** Comma-separated list of proxy URLs (optional) */
   PROXY_URLS?: string;
 
+  /**
+   * Bearer token for a PROXY_URLS entry that requires one (e.g. fetch-proxy),
+   * set as a secret. Sent only to proxies, never directly to DeepL.
+   */
+  PROXY_AUTH_TOKEN?: string;
+
   /** Comma-separated list of proxy weights (optional) */
   PROXY_WEIGHTS?: string;
 

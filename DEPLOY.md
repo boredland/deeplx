@@ -28,9 +28,13 @@ Deliberately small, so upstream can be merged without re-reading everything:
 | `worker-configuration.d.ts` | `API_KEYS` binding |
 | `wrangler.jsonc` | Our account, our KV namespaces, our custom domain, no `PROXY_URLS` |
 
-`PROXY_URLS` is left **unset** on purpose. Upstream defaults it to ten
-third-party `*.dpdns.org` relays; unset, the Worker talks to DeepL directly, so
-translated text is not routed through someone else's infrastructure.
+`PROXY_URLS` is set to our fetch-proxy, because DeepL answers `429` to
+Cloudflare's egress IPs while the same request from elsewhere succeeds. The
+entry forwards the oneshot POST, e.g.
+`https://fetch-proxy.jonas-strassel.de/?url=https%3A%2F%2Foneshot-free.www.deepl.com%2Fv1%2Ftranslate`,
+and `PROXY_AUTH_TOKEN` is the proxy's bearer token. Both are secrets
+(`npx wrangler secret put ...`). The proxy drops that header before forwarding,
+so DeepL never sees the token. Unset `PROXY_URLS` to call DeepL directly.
 
 The key check lives in `handleTranslation` rather than on each route, so a
 provider endpoint added upstream later is gated automatically instead of

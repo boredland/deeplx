@@ -197,6 +197,43 @@ describe("Query Module", () => {
       expect(headers["x-app-session-id"]).toMatch(/^[0-9a-f-]{36}$/);
     });
 
+    it("should authenticate to a configured proxy with its bearer token", async () => {
+      mockFetch.mockResolvedValueOnce(
+        jsonResponse({ translations: [{ text: "Hallo" }] })
+      );
+      const proxy = "https://proxy.example/?url=https%3A%2F%2Foneshot.example";
+
+      await query(
+        { text: "Hello", source_lang: "en", target_lang: "de" },
+        {
+          env: { ...mockEnv, PROXY_URLS: proxy, PROXY_AUTH_TOKEN: "s3cret" },
+        }
+      );
+
+      const [endpoint, init] = mockFetch.mock.calls[0];
+      const headers = (init as RequestInit).headers as Record<string, string>;
+      expect(endpoint).toBe(proxy);
+      expect(headers.Authorization).toBe("Bearer s3cret");
+    });
+
+    it("should never send the proxy token directly to DeepL", async () => {
+      mockFetch.mockResolvedValueOnce(
+        jsonResponse({ translations: [{ text: "Hallo" }] })
+      );
+
+      await query(
+        { text: "Hello", source_lang: "en", target_lang: "de" },
+        {
+          env: { ...mockEnv, PROXY_URLS: undefined, PROXY_AUTH_TOKEN: "s3cret" },
+        }
+      );
+
+      const [endpoint, init] = mockFetch.mock.calls[0];
+      const headers = (init as RequestInit).headers as Record<string, string>;
+      expect(endpoint).toBe("https://oneshot-free.www.deepl.com/v1/translate");
+      expect(headers.Authorization).toBe("None");
+    });
+
     it("should return 400 for unsupported target languages without calling upstream", async () => {
       const result = await query({
         text: "Hello",

@@ -381,6 +381,10 @@ async function query(
 
       const proxy = config?.env ? await selectProxy(config.env) : null;
       const endpoint = config?.proxyEndpoint ?? proxy?.url ?? API_URL;
+      // fetch-proxy guards itself with Authorization: Bearer and drops that
+      // header before forwarding, so DeepL still never sees the token.
+      const proxyToken =
+        proxy && endpoint === proxy.url ? config?.env?.PROXY_AUTH_TOKEN : undefined;
 
       // Use comprehensive rate limit check - includes client and proxy backend limits
       if (config?.env) {
@@ -410,7 +414,7 @@ async function query(
               // LoginNone: the literal string is what the iOS client sends for
               // anonymous traffic; omitting the header selects a different
               // server-side auth branch.
-              Authorization: "None",
+              Authorization: proxyToken ? `Bearer ${proxyToken}` : "None",
               "User-Agent": `DeepL/${appVersion} CFNetwork/${IOS_CFNETWORK_VERSION} Darwin/${IOS_DARWIN_VERSION}`,
               "x-app-os-version": IOS_OS_VERSION,
               "x-app-instance-id": clientIds.instanceId,
