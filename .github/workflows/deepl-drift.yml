@@ -67,10 +67,13 @@ jobs:
             fi
           fi
 
+          # The run id makes every probe a cache miss: a repeated sentence is
+          # served from the worker's 1-hour cache and would never reach DeepL,
+          # so a block or a proxy outage would go unnoticed.
           RESPONSE=$(curl -sS -m 60 -X POST "$ENDPOINT" \
             -H 'Content-Type: application/json' \
             -H "Authorization: Bearer $KEY" \
-            -d '{"text":"Good morning","source_lang":"en","target_lang":"de"}')
+            -d "{\"text\":\"Good morning, run ${GITHUB_RUN_ID}\",\"source_lang\":\"en\",\"target_lang\":\"de\"}")
           echo "Response: $RESPONSE"
 
           if echo "$RESPONSE" | grep -qiE 'older version|ältere version|ancienne version|старую версию'; then
